@@ -14,7 +14,7 @@ power-off, and a first-boot wizard calibrates the display and touch panel.
 
 ## Requirements
 
-- ESP32-2432S028R "Cheap Yellow Display" (the common single-USB 2.8" CYD)
+- ESP32-2432S028R "Cheap Yellow Display" (the common dual-USB 2.8" CYD)
 - USB cable, board shows up as a CH340 serial port (here: **COM5**)
 - Python 3 with PlatformIO (`pip install platformio`)
 
