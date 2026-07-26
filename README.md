@@ -8,6 +8,8 @@ port of PrBoom), with an ESP32 platform layer written for this board.
 Runs at ~28 fps. The WAD lives memory-mapped in flash, saves persist across
 power-off, and a first-boot wizard calibrates the display and touch panel.
 
+![DOOM running on the Cheap Yellow Display](docs/cyd-doom.jpg)
+
 ---
 
 ## Requirements
