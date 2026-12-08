@@ -223,29 +223,28 @@ static void sendChunk(int i, int bytes)
     s_chunkInFlight[i] = true;
 }
 
-static void pushFrame(const uint8_t* frame)
+static void pushFrame(const uint8_t * frame)
 {
-       for (int x = 0; x < OUT_W; x += 2)
- {
-       // colmap advances 3 source pixels per 2 output pixels (240 -> 160)
-       const uint8_t* s3 = src + s_colmap[x];
-       *out++ = s_lut[s3[0]];
-       *out++ = s_lut[s3[2]];
-}
+    setWindow(0, OUT_Y0, OUT_W - 1, OUT_Y0 + OUT_H - 1);
 
+    int buf = 0;
+    int row = 0;
+    while (row < OUT_H) {
+        int rows = OUT_H - row > ROWS_PER_CHUNK ? ROWS_PER_CHUNK : OUT_H - row;
+
+        waitChunk(buf);
         uint16_t* out = (uint16_t*)s_chunk[buf];
         for (int r = 0; r < rows; r++) {
-            const uint8_t* src = frame + s_rowmap[row + r] * SRC_W;
-            for (int x = 0; x < OUT_W; x += 4) {
-                // colmap advances 3 source pixels per 4 output pixels
-                const uint8_t* s3 = src + s_colmap[x];
+            const uint8_t * src = frame + s_rowmap[row + r] * SRC_W;
+            for (int x = 0; x < OUT_W; x += 2) {
+                // colmap advances 3 source pixels per 2 output pixels (240 -> 160)
+                const uint8_t * s3 = src + s_colmap[x];
                 *out++ = s_lut[s3[0]];
-                *out++ = s_lut[s3[1]];
-                *out++ = s_lut[s3[2]];
                 *out++ = s_lut[s3[2]];
             }
         }
         sendChunk(buf, rows * OUT_W * 2);
+
         buf ^= 1;
         row += rows;
     }
