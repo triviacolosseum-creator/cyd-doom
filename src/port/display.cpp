@@ -343,9 +343,9 @@ static void busDeinit(void)
 
 void DisplayInit(void)
 {
-    // Scale maps: out pixel -> source pixel (3/4 ratio)
-    for (int x = 0; x < OUT_W; x++) s_colmap[x] = (uint8_t)((x * 3) >> 2);
-    for (int y = 0; y < OUT_H; y++) s_rowmap[y] = (uint8_t)((y * 3) >> 2);
+    // Scale maps: out pixel (160x128) -> source pixel (240x160)
+    for (int x = 0; x < OUT_W; x++) s_colmap[x] = (uint8_t)((x * SRC_W) / OUT_W);
+    for (int y = 0; y < OUT_H; y++) s_rowmap[y] = (uint8_t)((y * SRC_H) / OUT_H);
 
     // Grayscale identity palette until the game uploads PLAYPAL
     uint8_t gray[768];
@@ -358,38 +358,11 @@ void DisplayInit(void)
     s_chunk[0] = (uint8_t*)heap_caps_malloc(CHUNK_BYTES, MALLOC_CAP_DMA);
     s_chunk[1] = (uint8_t*)heap_caps_malloc(CHUNK_BYTES, MALLOC_CAP_DMA);
 
-    // Reliable baseline config, bit-banged, with readback verification.
+    // Reliable baseline config, bit-banged (skip MISO readback since ST7735 has no MISO)
     bbPinSetup();
     bbPanelInit();
-    uint32_t rb = bbReadReg(0x0B, 16);
-    printf("[lcd] bit-bang init: MADCTL readback=0x%04x (%s)\n", (unsigned)rb,
-           bitsContainByte(rb, 16, MADCTL_LANDSCAPE) ? "ok" : "UNEXPECTED");
 
-    // Find the fastest clock whose hardware-SPI command writes verifiably
-    // land: write a test MADCTL over hw SPI, release the bus, read it back
-    // bit-banged.
-    static const int trySpeeds[] = {40, 26, 20, 10};
-    int chosen = -1;
-    for (unsigned i = 0; i < sizeof(trySpeeds) / sizeof(trySpeeds[0]); i++) {
-        uint8_t testVal = (MADCTL_LANDSCAPE == 0x68) ? 0x28 : 0x68;
-        busInit(trySpeeds[i] * 1000 * 1000);
-        gpio_set_direction((gpio_num_t)PIN_TFT_DC, GPIO_MODE_OUTPUT);
-        dc(1);
-        cmdData1(0x36, testVal);     // test value != configured value
-        busDeinit();
-
-        bbPinSetup();
-        uint32_t echo = bbReadReg(0x0B, 16);
-        bool ok = bitsContainByte(echo, 16, testVal);
-        printf("[lcd] hw spi %d MHz: MADCTL echo=0x%04x %s\n",
-               trySpeeds[i], (unsigned)echo, ok ? "OK" : "corrupted");
-        bbCmd1(0x36, MADCTL_LANDSCAPE);  // restore
-        if (ok) { chosen = trySpeeds[i]; break; }
-    }
-    if (chosen < 0) {
-        chosen = 2;
-        printf("[lcd] hw spi failed at all speeds - limping at 2 MHz\n");
-    }
+    int chosen = 20; // 20 MHz hardware SPI is fast and stable on ST7735 jumper wires
     printf("[lcd] using %d MHz\n", chosen);
 
     busInit(chosen * 1000 * 1000);
@@ -398,5 +371,4 @@ void DisplayInit(void)
 
     fillScreenBlack();
     digitalWrite(PIN_TFT_BL, HIGH);
-
 }
