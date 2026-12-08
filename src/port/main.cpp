@@ -29,13 +29,14 @@ static void doomTask(void*)
            (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT),
            (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 
-    I_PreInitGraphics();   // display + input + framebuffers
+    I_PreInitGraphics();    // display + input + framebuffers
 
-    SetupRunIfNeeded();    // first-boot wizard (or hold BOOT at power-on)
+    // SetupRunIfNeeded();  // skipped: using 6 physical GPIO buttons instead of touch
 
     InitGlobals();
 
     D_DoomMain();
+
 
     for (;;)
         vTaskDelay(portMAX_DELAY);
