@@ -164,14 +164,8 @@ static void bootPoll(void)
 
 void InputInit(void)
 {
-    pinMode(PIN_TOUCH_CLK, OUTPUT);
-    pinMode(PIN_TOUCH_DIN, OUTPUT);
-    pinMode(PIN_TOUCH_CS, OUTPUT);
-    pinMode(PIN_TOUCH_DOUT, INPUT);
-    pinMode(PIN_TOUCH_IRQ, INPUT);
+    buttonsInit();
     pinMode(PIN_BOOT_BTN, INPUT_PULLUP);
-    digitalWrite(PIN_TOUCH_CS, HIGH);
-    digitalWrite(PIN_TOUCH_CLK, LOW);
 
     for (int i = 0; i < MAX_SERIAL_KEYS; i++)
         serialKeys[i].key = -1;
@@ -179,7 +173,7 @@ void InputInit(void)
 
 void InputPoll(void)
 {
-    touchPoll();
+    buttonsPoll();
     serialPoll();
     bootPoll();
 }
