@@ -23,18 +23,16 @@ extern "C" {
 void D_PostEvent(event_t* ev);
 }
 
-#define PIN_TOUCH_CLK  25
-#define PIN_TOUCH_CS   33
-#define PIN_TOUCH_DIN  32
-#define PIN_TOUCH_DOUT 39
-#define PIN_TOUCH_IRQ  36
+#define PIN_BTN_UP     13
+#define PIN_BTN_DOWN   14
+#define PIN_BTN_LEFT   27
+#define PIN_BTN_RIGHT  26
+#define PIN_BTN_FIRE   25
+#define PIN_BTN_USE    33
 #define PIN_BOOT_BTN    0
 
-// Raw ADC ranges for the 2.8" CYD panel (portrait-native), tuned generously.
-#define RAW_MIN 300
-#define RAW_MAX 3800
-
 #define SERIAL_KEY_HOLD_MS 180
+#define BTN_DEBOUNCE_MS     15
 
 static void postKey(evtype_t type, int key)
 {
