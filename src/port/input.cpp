@@ -42,60 +42,37 @@ static void postKey(evtype_t type, int key)
     D_PostEvent(&ev);
 }
 
-// ---------------------------------------------------------------- touch ---
+// ------------------------------------------------------------------ buttons ---
+#define NUM_HW_BTNS 6
 
-static int touchKeyHeld = -1;
+static const uint8_t s_btnPins[NUM_HW_BTNS] = {
+    PIN_BTN_UP, PIN_BTN_DOWN, PIN_BTN_LEFT,
+    PIN_BTN_RIGHT, PIN_BTN_FIRE, PIN_BTN_USE
+};
 
-static uint16_t xptTransfer16(uint8_t cmdByte)
+static const int s_btnKeys[NUM_HW_BTNS] = {
+    KEYD_UP, KEYD_DOWN, KEYD_LEFT,
+    KEYD_RIGHT, KEYD_A, KEYD_B
+};
+
+static bool s_btnHeld[NUM_HW_BTNS] = { false };
+static unsigned long s_btnLastMs[NUM_HW_BTNS] = { 0 };
+
+static void buttonsInit(void)
 {
-    uint16_t result = 0;
-    for (int i = 7; i >= 0; i--) {
-        digitalWrite(PIN_TOUCH_DIN, (cmdByte >> i) & 1);
-        digitalWrite(PIN_TOUCH_CLK, HIGH);
-        digitalWrite(PIN_TOUCH_CLK, LOW);
+    for (int i = 0; i < NUM_HW_BTNS; i++) {
+        pinMode(s_btnPins[i], INPUT_PULLUP);
+        s_btnHeld[i] = false;
+        s_btnLastMs[i] = 0;
     }
-    // DIN must be LOW while clocking the reply out: a high level here is
-    // taken as the start bit of a new command, aborting the conversion
-    // (it then reads the temperature channel - constant ~204).
-    digitalWrite(PIN_TOUCH_DIN, LOW);
-    for (int i = 15; i >= 0; i--) {
-        digitalWrite(PIN_TOUCH_CLK, HIGH);
-        digitalWrite(PIN_TOUCH_CLK, LOW);
-        if (digitalRead(PIN_TOUCH_DOUT))
-            result |= (1 << i);
-    }
-    return result >> 3; // [busy][12 bits data][3 pad]
 }
 
-static int median3(int a, int b, int c)
-{
-    if (a > b) { int t = a; a = b; b = t; }
-    if (b > c) { int t = b; b = c; c = t; }
-    if (a > b) { int t = a; a = b; b = t; }
-    return b;
-}
-
-// Raw touch sample. Returns pressure z1 (0-ish when untouched).
+// Stub kept so any setup-wizard reference compiles cleanly without touch hardware
 int InputRawTouch(int* prx, int* pry)
 {
-    digitalWrite(PIN_TOUCH_CS, LOW);
-
-    // Pressure (Z1) detects touch more reliably than the IRQ line across
-    // board variants.
-    int z1 = xptTransfer16(0xB1);
-
-    int xs[3], ys[3];
-    xptTransfer16(0xD1); // throwaway to settle
-    for (int i = 0; i < 3; i++) {
-        xs[i] = xptTransfer16(0xD1) & 0x0FFF; // X position, keep powered
-        ys[i] = xptTransfer16(0x91) & 0x0FFF; // Y position
-    }
-    xptTransfer16(0x90); // power down on last
-    digitalWrite(PIN_TOUCH_CS, HIGH);
-
-    *prx = median3(xs[0], xs[1], xs[2]);
-    *pry = median3(ys[0], ys[1], ys[2]);
-    return z1;
+    (void)prx;
+    (void)pry;
+    return 0;
 }
 
 int InputBootPressed(void)
@@ -103,79 +80,16 @@ int InputBootPressed(void)
     return digitalRead(PIN_BOOT_BTN) == LOW;
 }
 
-static bool touchRead(int* sx, int* sy)
+static void buttonsPoll(void)
 {
-    int rx, ry;
-    int z1 = InputRawTouch(&rx, &ry);
-
-    // Raw diagnostics twice a second while touched
-    static unsigned long lastDbg = 0;
-    bool touched = z1 > 100;
     unsigned long now = millis();
-    if (touched && now - lastDbg > 500) {
-        printf("[touchdbg] z1=%d rx=%d ry=%d\n", z1, rx, ry);
-        lastDbg = now;
-    }
-
-    if (!touched)
-        return false;
-
-    int x, y;
-    if (g_dispCfg.magic == DISPCFG_MAGIC) {
-        // Calibrated mapping from the setup wizard
-        int rawX = g_dispCfg.touchSwapXY ? ry : rx;
-        int rawY = g_dispCfg.touchSwapXY ? rx : ry;
-        x = (int)((long)(rawX - g_dispCfg.xRaw0) * 319 /
-                  (g_dispCfg.xRaw319 - g_dispCfg.xRaw0));
-        y = (int)((long)(rawY - g_dispCfg.yRaw0) * 239 /
-                  (g_dispCfg.yRaw239 - g_dispCfg.yRaw0));
-    } else {
-        if (rx < RAW_MIN || rx > RAW_MAX || ry < RAW_MIN || ry > RAW_MAX)
-            return false;
-        x = (int)((long)(ry - RAW_MIN) * 320 / (RAW_MAX - RAW_MIN));
-        y = 239 - (int)((long)(rx - RAW_MIN) * 240 / (RAW_MAX - RAW_MIN));
-    }
-
-    if (x < 0) x = 0; if (x > 319) x = 319;
-    if (y < 0) y = 0; if (y > 239) y = 239;
-    *sx = x;
-    *sy = y;
-    return true;
-}
-
-static int zoneToKey(int x, int y)
-{
-    if (y < 48) {
-        if (x < 96) return KEYD_START;
-        if (x >= 224) return KEYD_SELECT;
-    }
-    if (x < 176) {
-        // virtual d-pad centred in left half of play area
-        int dx = x - 88;
-        int dy = y - 150;
-        if (abs(dx) > abs(dy))
-            return dx < 0 ? KEYD_LEFT : KEYD_RIGHT;
-        return dy < 0 ? KEYD_UP : KEYD_DOWN;
-    }
-    return y < 144 ? KEYD_A : KEYD_B;
-}
-
-static void touchPoll(void)
-{
-    int x, y;
-    int key = -1;
-
-    if (touchRead(&x, &y))
-        key = zoneToKey(x, y);
-
-    if (key != touchKeyHeld) {
-        if (touchKeyHeld != -1)
-            postKey(ev_keyup, touchKeyHeld);
-        if (key != -1) {
-            postKey(ev_keydown, key);
-            printf("[touch] x=%d y=%d -> key %d\n", x, y, key);
+    for (int i = 0; i < NUM_HW_BTNS; i++) {
+        bool pressed = (digitalRead(s_btnPins[i]) == LOW);
+        if (pressed != s_btnHeld[i] && (now - s_btnLastMs[i]) >= BTN_DEBOUNCE_MS) {
+            s_btnLastMs[i] = now;
+            s_btnHeld[i] = pressed;
+            postKey(pressed ? ev_keydown : ev_keyup, s_btnKeys[i]);
         }
-        touchKeyHeld = key;
     }
 }
 
