@@ -225,14 +225,14 @@ static void sendChunk(int i, int bytes)
 
 static void pushFrame(const uint8_t* frame)
 {
-    setWindow(0, OUT_Y0, OUT_W - 1, OUT_Y0 + OUT_H - 1);
+       for (int x = 0; x < OUT_W; x += 2)
+ {
+       // colmap advances 3 source pixels per 2 output pixels (240 -> 160)
+       const uint8_t* s3 = src + s_colmap[x];
+       *out++ = s_lut[s3[0]];
+       *out++ = s_lut[s3[2]];
+}
 
-    int buf = 0;
-    int row = 0;
-    while (row < OUT_H) {
-        int rows = OUT_H - row > ROWS_PER_CHUNK ? ROWS_PER_CHUNK : OUT_H - row;
-
-        waitChunk(buf);
         uint16_t* out = (uint16_t*)s_chunk[buf];
         for (int r = 0; r < rows; r++) {
             const uint8_t* src = frame + s_rowmap[row + r] * SRC_W;
