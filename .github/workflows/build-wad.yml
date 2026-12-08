@@ -1,0 +1,28 @@
+
+name: Build Trimmed Doom WAD
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-wad:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download Shareware doom1.wad
+        shell: pwsh
+        run: Invoke-WebRequest -Uri "https://github.com/Daivuk/PureDOOM/raw/master/doom1.wad" -OutFile "doom1.wad"
+      - name: Convert and Trim WAD for ESP32
+        shell: cmd
+        run: |
+          tools\GbaWadUtil\GbaWadUtil.exe -in doom1.wad -out doom1_gba.wad
+          python tools/wadtrim.py trim doom1_gba.wad doom1_cyd.wad --limit 0x2E8000 --drop-maps E1M6,E1M7,E1M9
+      - name: Upload doom1_cyd.wad
+        uses: actions/upload-artifact@v4
+        with:
+          name: doom1-cyd-wad
+          path: doom1_cyd.wad
+
