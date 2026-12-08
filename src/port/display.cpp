@@ -270,9 +270,9 @@ void DisplaySetPalette(const unsigned char* rgb768)
 
 static void fillScreenBlack(void)
 {
-    setWindow(0, 0, 319, 239);
+    setWindow(0, 0, OUT_W - 1, OUT_H - 1);
     memset(s_chunk[0], 0, CHUNK_BYTES);
-    for (int row = 0; row < 240; row += ROWS_PER_CHUNK) {
+    for (int row = 0; row < OUT_H; row += ROWS_PER_CHUNK) {
         waitChunk(0);
         sendChunk(0, CHUNK_BYTES);
     }
