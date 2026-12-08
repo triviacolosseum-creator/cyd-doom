@@ -52,7 +52,7 @@ static const uint8_t s_btnPins[NUM_HW_BTNS] = {
 
 static const int s_btnKeys[NUM_HW_BTNS] = {
     KEYD_UP, KEYD_DOWN, KEYD_LEFT,
-    KEYD_RIGHT, KEYD_A, KEYD_B
+    KEYD_RIGHT, KEYD_B, KEYD_A
 };
 
 static bool s_btnHeld[NUM_HW_BTNS] = { false };
