@@ -126,6 +126,17 @@ static bool bitsContainByte(uint32_t v, int bits, uint8_t want)
 // Full panel init, bit-banged: slow but unconditionally reliable.
 static void bbPanelInit(void)
 {
+    pinMode(PIN_TFT_RST, OUTPUT);
+    digitalWrite(PIN_TFT_RST, HIGH);
+    delay(5);
+    digitalWrite(PIN_TFT_RST, LOW);
+    delay(20);
+    digitalWrite(PIN_TFT_RST, HIGH);
+    delay(150);
+
+    digitalWrite(PIN_TFT_CS, LOW);
+    bbCmd(0x01);  
+
     digitalWrite(PIN_TFT_CS, LOW);
     bbCmd(0x01);                  // soft reset
     digitalWrite(PIN_TFT_CS, HIGH);
