@@ -19,25 +19,25 @@
 #include "freertos/task.h"
 #include "doomport.h"
 
-#define PIN_TFT_MISO 12
-#define PIN_TFT_MOSI 13
-#define PIN_TFT_SCLK 14
-#define PIN_TFT_CS   15
+#define PIN_TFT_MISO 19
+#define PIN_TFT_MOSI 23
+#define PIN_TFT_SCLK 18
+#define PIN_TFT_CS    5
 #define PIN_TFT_DC    2
-#define PIN_TFT_BL   21
+#define PIN_TFT_RST   4
+#define PIN_TFT_BL   22
 
 #define SRC_W 240
 #define SRC_H 160
-#define OUT_W 320
-#define OUT_H 213                 // 160 * 4/3
-#define OUT_Y0 ((240 - OUT_H) / 2)
+#define OUT_W 160
+#define OUT_H 128
+#define OUT_Y0 0          
 
 #define ROWS_PER_CHUNK 8
 #define CHUNK_BYTES (OUT_W * ROWS_PER_CHUNK * 2)
 
-// Default landscape orientation; the first-boot setup wizard finds the right
-// value for the actual panel (these clone boards vary) and persists it.
-#define MADCTL_LANDSCAPE (g_dispCfg.magic == DISPCFG_MAGIC ? g_dispCfg.madctl : 0x60)
+
+#define MADCTL_LANDSCAPE 0xA0
 #define COLMOD_16BPP     0x55
 
 static spi_device_handle_t s_spi;
@@ -388,4 +388,5 @@ void DisplayInit(void)
 
     fillScreenBlack();
     digitalWrite(PIN_TFT_BL, HIGH);
+
 }
